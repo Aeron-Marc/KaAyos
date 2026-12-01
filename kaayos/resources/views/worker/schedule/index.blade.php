@@ -109,62 +109,64 @@
 </div>
 @endif
 
-<div class="cat-dropdown" id="jobStatusDropdown">
-    <button class="cat-dropdown-trigger" id="jobStatusTrigger">
-        <span class="cat-dropdown-label" id="jobStatusLabel">
-            <i class="fa-solid fa-list"></i> All
-        </span>
-        <i class="fa-solid fa-chevron-down cat-chev"></i>
-    </button>
-    <div class="cat-dropdown-menu" id="jobStatusMenu">
-        <div class="cat-menu-header">Filter by Status</div>
-        <button type="button" class="cat-option active" data-filter="">
-            <span class="cat-option-icon"><i class="fa-solid fa-list"></i></span>
-            <span class="cat-option-label">All</span>
+<div class="filter-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-start;">
+    <div class="cat-dropdown" id="jobStatusDropdown" style="min-width:210px;">
+        <button class="cat-dropdown-trigger" id="jobStatusTrigger">
+            <span class="cat-dropdown-label" id="jobStatusLabel">
+                <i class="fa-solid fa-list"></i> All
+            </span>
+            <i class="fa-solid fa-chevron-down cat-chev"></i>
         </button>
-        <div class="cat-menu-divider"></div>
-        <button type="button" class="cat-option" data-filter="new">
-            <span class="cat-option-icon"><i class="fa-regular fa-clock"></i></span>
-            <span class="cat-option-label">New</span>
-        </button>
-        <button type="button" class="cat-option" data-filter="accepted">
-            <span class="cat-option-icon"><i class="fa-regular fa-handshake"></i></span>
-            <span class="cat-option-label">Accepted</span>
-        </button>
-        <button type="button" class="cat-option" data-filter="en_route">
-            <span class="cat-option-icon"><i class="fa-solid fa-truck"></i></span>
-            <span class="cat-option-label">En Route</span>
-        </button>
-        <button type="button" class="cat-option" data-filter="in_progress">
-            <span class="cat-option-icon"><i class="fa-solid fa-spinner"></i></span>
-            <span class="cat-option-label">In Progress</span>
-        </button>
-        <button type="button" class="cat-option" data-filter="completed">
-            <span class="cat-option-icon"><i class="fa-regular fa-circle-check"></i></span>
-            <span class="cat-option-label">Completed</span>
-        </button>
+        <div class="cat-dropdown-menu" id="jobStatusMenu">
+            <div class="cat-menu-header">Filter by Status</div>
+            <button type="button" class="cat-option active" data-filter="">
+                <span class="cat-option-icon"><i class="fa-solid fa-list"></i></span>
+                <span class="cat-option-label">All</span>
+            </button>
+            <div class="cat-menu-divider"></div>
+            <button type="button" class="cat-option" data-filter="new">
+                <span class="cat-option-icon"><i class="fa-regular fa-clock"></i></span>
+                <span class="cat-option-label">New</span>
+            </button>
+            <button type="button" class="cat-option" data-filter="accepted">
+                <span class="cat-option-icon"><i class="fa-regular fa-handshake"></i></span>
+                <span class="cat-option-label">Accepted</span>
+            </button>
+            <button type="button" class="cat-option" data-filter="en_route">
+                <span class="cat-option-icon"><i class="fa-solid fa-truck"></i></span>
+                <span class="cat-option-label">En Route</span>
+            </button>
+            <button type="button" class="cat-option" data-filter="in_progress">
+                <span class="cat-option-icon"><i class="fa-solid fa-spinner"></i></span>
+                <span class="cat-option-label">In Progress</span>
+            </button>
+            <button type="button" class="cat-option" data-filter="completed">
+                <span class="cat-option-icon"><i class="fa-regular fa-circle-check"></i></span>
+                <span class="cat-option-label">Completed</span>
+            </button>
+        </div>
     </div>
-</div>
 
-<div class="cat-dropdown" id="jobSortDropdown">
-    <button class="cat-dropdown-trigger" id="jobSortTrigger">
-        <span class="cat-dropdown-label" id="jobSortLabel">
-            <i class="fa-solid fa-sort-amount-down"></i>
-            @php echo $activeSort === 'asc' ? 'Oldest First' : 'Newest First'; @endphp
-        </span>
-        <i class="fa-solid fa-chevron-down cat-chev"></i>
-    </button>
-    <div class="cat-dropdown-menu" id="jobSortMenu">
-        <div class="cat-menu-header">Sort By</div>
-        <button type="button" class="cat-option @php echo $activeSort === 'desc' ? 'active' : ''; @endphp" data-sort="desc" data-url="{{ route('worker.schedule', ['sort' => 'desc']) }}" onclick="window.location.href = this.dataset.url">
-            <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-down"></i></span>
-            <span class="cat-option-label">Newest First</span>
+    <div class="cat-dropdown" id="jobSortDropdown" style="min-width:210px;">
+        <button class="cat-dropdown-trigger" id="jobSortTrigger">
+            <span class="cat-dropdown-label" id="jobSortLabel">
+                <i class="fa-solid fa-sort-amount-down"></i>
+                @php echo $activeSort === 'asc' ? 'Oldest First' : 'Newest First'; @endphp
+            </span>
+            <i class="fa-solid fa-chevron-down cat-chev"></i>
         </button>
-        <div class="cat-menu-divider"></div>
-        <button type="button" class="cat-option @php echo $activeSort === 'asc' ? 'active' : ''; @endphp" data-sort="asc" data-url="{{ route('worker.schedule', ['sort' => 'asc']) }}" onclick="window.location.href = this.dataset.url">
-            <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-up"></i></span>
-            <span class="cat-option-label">Oldest First</span>
-        </button>
+        <div class="cat-dropdown-menu" id="jobSortMenu">
+            <div class="cat-menu-header">Sort By</div>
+            <button type="button" class="cat-option @php echo $activeSort === 'desc' ? 'active' : ''; @endphp" data-sort="desc" data-url="{{ route('worker.schedule', ['sort' => 'desc']) }}" onclick="window.location.href = this.dataset.url">
+                <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-down"></i></span>
+                <span class="cat-option-label">Newest First</span>
+            </button>
+            <div class="cat-menu-divider"></div>
+            <button type="button" class="cat-option @php echo $activeSort === 'asc' ? 'active' : ''; @endphp" data-sort="asc" data-url="{{ route('worker.schedule', ['sort' => 'asc']) }}" onclick="window.location.href = this.dataset.url">
+                <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-up"></i></span>
+                <span class="cat-option-label">Oldest First</span>
+            </button>
+        </div>
     </div>
 </div>
 
