@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 class DisputeEvidence extends Model
 {
+    protected $table = 'dispute_evidences';
     protected $fillable = [
         'dispute_id',
         'uploaded_by',
