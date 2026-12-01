@@ -1135,6 +1135,33 @@ document.addEventListener('DOMContentLoaded', function () {
         if (chev) chev.style.transform = '';
     });
 
+    // ── Sort dropdown ──
+    var sdd = document.getElementById('bookingSortDropdown');
+    var smenu = document.getElementById('bookingSortMenu');
+    var strigger = document.getElementById('bookingSortTrigger');
+    var slabel = document.getElementById('bookingSortLabel');
+
+    if (sdd && smenu && strigger) {
+        strigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            smenu.classList.toggle('open');
+            var chev = strigger.querySelector('.cat-chev');
+            if (chev) chev.style.transform = smenu.classList.contains('open') ? 'rotate(180deg)' : '';
+        });
+
+        smenu.querySelectorAll('.cat-option').forEach(function (opt) {
+            opt.addEventListener('click', function (e) {
+                smenu.classList.remove('open');
+                var chev = strigger.querySelector('.cat-chev');
+                if (chev) chev.style.transform = '';
+                smenu.querySelectorAll('.cat-option').forEach(function (o) { o.classList.remove('active'); });
+                this.classList.add('active');
+                var sortVal = this.dataset.sort;
+                slabel.innerHTML = '<i class="fa-solid fa-sort-amount-' + (sortVal === 'desc' ? 'down' : 'up') + '"></i> ' + (sortVal === 'desc' ? 'Newest First' : 'Oldest First');
+            });
+        });
+    }
+
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') { closeBookingModal(); closeModals(); }
     });
