@@ -15,6 +15,7 @@ use App\Notifications\BookingCancelled;
 use App\Notifications\BookingStatusChanged;
 use App\Notifications\JobCompletionConfirmed;
 use App\Notifications\JobCompletionRequested;
+use App\Notifications\ReportReceived;
 use App\Notifications\RescheduleRequested;
 use App\Services\BookingMessageService;
 use App\Support\TuyBarangays;
@@ -724,6 +725,63 @@ class WorkerDashboardController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Evidence uploaded successfully.',
+        ]);
+    }
+
+    public function reportClient(Request $request, Booking $booking): JsonResponse
+    {
+        if ($booking->worker_id !== auth()->id()) {
+            abort(403, 'This booking does not belong to you.');
+        }
+
+        $validated = $request->validate([
+            'reason'  => ['required', 'string', 'min:10', 'max:5000'],
+            'evidence' => ['nullable', 'array', 'max:5'],
+            'evidence.*' => ['file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+        ]);
+
+        $exists = Dispute::where('type', 'worker_report')
+            ->where('booking_id', $booking->id)
+            ->where('raised_by', auth()->id())
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You have already submitted a report for this booking.',
+            ], 422);
+        }
+
+        $dispute = Dispute::create([
+            'type'              => 'worker_report',
+            'booking_id'        => $booking->id,
+            'raised_by'         => auth()->id(),
+            'reported_client_id' => $booking->client_id,
+            'status'            => 'open',
+            'reason'            => $validated['reason'],
+        ]);
+
+        // Store evidence files
+        if ($request->hasFile('evidence')) {
+            foreach ($request->file('evidence') as $file) {
+                $path = $file->store('dispute-evidences', 'public');
+                DisputeEvidence::create([
+                    'dispute_id'   => $dispute->id,
+                    'uploaded_by'  => auth()->id(),
+                    'file_path'    => $path,
+                    'original_name'=> $file->getClientOriginalName(),
+                    'mime_type'    => $file->getMimeType(),
+                    'size'         => $file->getSize(),
+                ]);
+            }
+        }
+
+        auth()->user()->notify(new ReportReceived($dispute));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Your report has been submitted. An admin will review it shortly.',
+            'dispute' => ['id' => $dispute->id],
         ]);
     }
 }

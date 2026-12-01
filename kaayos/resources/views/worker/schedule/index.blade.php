@@ -146,7 +146,30 @@
     </div>
 </div>
 
+<div class="cat-dropdown" id="jobSortDropdown">
+    <button class="cat-dropdown-trigger" id="jobSortTrigger">
+        <span class="cat-dropdown-label" id="jobSortLabel">
+            <i class="fa-solid fa-sort-amount-down"></i>
+            @php echo $activeSort === 'asc' ? 'Oldest First' : 'Newest First'; @endphp
+        </span>
+        <i class="fa-solid fa-chevron-down cat-chev"></i>
+    </button>
+    <div class="cat-dropdown-menu" id="jobSortMenu">
+        <div class="cat-menu-header">Sort By</div>
+        <button type="button" class="cat-option @php echo $activeSort === 'desc' ? 'active' : ''; @endphp" data-sort="desc" onclick="window.location.href = '{{ route('worker.schedule') .'?' . http_build_query(array_merge(request()->query(), ['sort' => 'desc']))}'">
+            <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-down"></i></span>
+            <span class="cat-option-label">Newest First</span>
+        </button>
+        <div class="cat-menu-divider"></div>
+        <button type="button" class="cat-option @php echo $activeSort === 'asc' ? 'active' : ''; @endphp" data-sort="asc" onclick="window.location.href = '{{ route('worker.schedule') . '?' . http_build_query(array_merge(request()->query(), ['sort' => 'asc'])) }}'">
+            <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-up"></i></span>
+            <span class="cat-option-label">Oldest First</span>
+        </button>
+    </div>
+</div>
+
 {{-- View Toggle --}}
+
 <div class="view-toggle-wrap" style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:16px;">
     <div class="calendar-view-toggle">
         <button type="button" id="listViewBtn" class="active" onclick="switchView('list')">
@@ -359,6 +382,42 @@
     </div>
 </div>
 
+ {{-- Report Client Modal --}}
+ <div id="reportClientModal" class="modal-overlay" style="display:none;" onclick="closeReportClientModal(event)">
+     <div class="modal-box" onclick="event.stopPropagation()">
+         <div class="modal-header">
+             <h3>Report Client</h3>
+             <button type="button" class="modal-close" onclick="closeReportClientModal()">&times;</button>
+         </div>
+         <div class="modal-body">
+             <p style="margin:0 0 12px;color:var(--g6);font-size:.9rem;">
+                 Describe your issue with this client. An admin will review your report.
+             </p>
+             <div id="reportClientSummary" style="margin-bottom:14px;padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:.85rem;color:#991b1b;"></div>
+             <div style="margin-top:14px;">
+                 <label style="font-size:.85rem;font-weight:500;color:var(--g6);display:block;margin-bottom:4px;">
+                     Reason <span style="color:var(--d10)">*</span>
+                 </label>
+                 <textarea id="reportClientReason" class="review-textarea" placeholder="Explain what happened… (min. 10 characters)" style="min-height:100px;"></textarea>
+                 <div id="reportClientError" style="display:none;margin-top:6px;font-size:.8rem;color:var(--d10);"></div>
+             </div>
+             <div style="margin-top:14px;">
+                 <label style="font-size:.85rem;font-weight:500;color:var(--g6);display:block;margin-bottom:4px;">
+                     Photo Evidence <span style="color:var(--g6);font-weight:400;">(optional, up to 5 images)</span>
+                 </label>
+                 <input type="file" id="reportClientEvidence" accept="image/jpeg,image/png,image/jpg,image/webp" multiple
+                        style="width:100%;padding:9px 12px;border:1px solid var(--g2,#D5DBE2);border-radius:8px;font-size:.9rem;background:#fff;">
+                 <div id="reportClientEvidenceList" style="margin-top:6px;font-size:.8rem;color:var(--g6);"></div>
+             </div>
+         </div>
+         <div class="modal-footer">
+             <button type="button" class="btn btn-outline" onclick="closeReportClientModal()">Cancel</button>
+             <button type="button" class="btn btn-solid" style="background:#dc2626;" id="reportClientSubmitBtn" onclick="submitReportClient()">
+                 <i class="fa-solid fa-flag"></i> Submit Report
+             </button>
+         </div>
+     </div>
+ </div>
 {{-- Scope Amendment Modal --}}
 <div id="scopeAmendmentModal" class="modal-overlay" style="display:none;" onclick="closeModals(event)">
     <div class="modal-box" onclick="event.stopPropagation()">
@@ -965,32 +1024,35 @@ function openJobModal(index) {
 
     // Footer
     var footer = document.getElementById('jobModalFooter');
-    if (job.raw_status === 'cancelled' || job.raw_status === 'completed') {
-        var testimonialLink = job.raw_status === 'completed'
-            ? '<a href="{{ route('worker.testimonials.create') }}" class="btn btn-outline"><i class="fa-solid fa-quote-left" aria-hidden="true"></i> Share a Testimonial</a>'
-            : '';
-        footer.innerHTML = testimonialLink + '<button type="button" class="btn btn-outline" onclick="closeJobModal()">Close</button>';
-    } else if (job.raw_status === 'in_progress' && job.is_completion_pending) {
-        if (job.confirmed_by_worker_at) {
-            footer.innerHTML =
-                '<button type="button" class="btn btn-outline" onclick="closeJobModal()">Close</button>' +
-                '<button type="button" class="btn btn-outline" disabled style="opacity:.8;cursor:not-allowed;"><i class="fa-solid fa-clock"></i> Awaiting Client Confirmation</button>';
-        } else {
-            footer.innerHTML =
-                '<button type="button" class="btn btn-outline" onclick="closeJobModal(); showCancelModal(' + index + ')">Cancel Job</button>' +
-                '<button type="button" class="btn btn-solid" style="background:#16a34a;" onclick="closeJobModal(); showConfirmModal(' + index + ')"><i class="fa-regular fa-circle-check"></i> Confirm Completion</button>';
-        }
+    if (job.raw_status === 'cancelled') {
+        footer.innerHTML = '<button type="button" class="btn btn-outline" onclick="closeJobModal()">Close</button>';
+    } else if (job.raw_status === 'completed') {
+        var testimonialLink = '<a href="{{ route('worker.testimonials.create') }}" class="btn btn-outline"><i class="fa-solid fa-quote-left" aria-hidden="true"></i> Share a Testimonial</a>';
+        var reportBtn = '<button type="button" class="btn btn-outline" style="color:#dc2626;border-color:#dc2626;" onclick="closeJobModal(); openReportClientModal(' + index + ')"><i class="fa-solid fa-flag"></i> Report Client</button>';
+        footer.innerHTML = testimonialLink + reportBtn + '<button type="button" class="btn btn-outline" onclick="closeJobModal()">Close</button>';
+    } else if (job.raw_status === 'in_progress') {
+        footer.innerHTML =
+            '<button type="button" class="btn btn-outline" onclick="closeJobModal(); showCancelModal(' + index + ')">Cancel Job</button>' +
+            '<button type="button" class="btn btn-solid" style="background:#16a34a;" onclick="closeJobModal(); showConfirmModal(' + index + ')"><i class="fa-regular fa-circle-check"></i> Complete Job</button>' +
+            '<button type="button" class="btn btn-outline" style="color:#dc2626;border-color:#dc2626;margin-left:8px;" onclick="closeJobModal(); openReportClientModal(' + index + ')"><i class="fa-solid fa-flag"></i> Report Client</button>';
     } else {
         @if(config('kaayos.job_tracking_enabled', true))
         var nextLabels = { 'new':'Accept', 'accepted':'Mark En Route', 'en_route':'Start Job', 'in_progress':'Complete' };
         var nextLabel = nextLabels[job.raw_status] || 'Next';
         footer.innerHTML =
             '<button type="button" class="btn btn-outline" onclick="closeJobModal(); showCancelModal(' + index + ')">Cancel Job</button>' +
-            '<button type="button" class="btn btn-solid" onclick="closeJobModal(); showConfirmModal(' + index + ')">' + nextLabel + '</button>';
+            (job.raw_status === 'en_route'
+                ? '<button type="button" class="btn btn-solid" style="color:#dc2626;border-color:#dc2626;margin-left:8px;" onclick="closeJobModal(); openReportClientModal(' + index + ')"><i class="fa-solid fa-flag"></i> Report Client</button>'
+                : '<button type="button" class="btn btn-solid" onclick="closeJobModal(); showConfirmModal(' + index + ')">' + nextLabel + '</button>') +
+            (job.raw_status === 'en_route'
+                ? '<button type="button" class="btn btn-outline" onclick="closeJobModal(); showConfirmModal(' + index + ')">' + nextLabel + '</button>'
+                : '');
         @else
         footer.innerHTML =
             '<button type="button" class="btn btn-outline" onclick="closeJobModal(); showCancelModal(' + index + ')">Cancel Job</button>' +
-            '<button type="button" class="btn btn-outline" disabled style="opacity:.5;cursor:not-allowed;">Status Tracking Disabled</button>';
+            (job.raw_status === 'en_route'
+                ? '<button type="button" class="btn btn-outline" style="color:#dc2626;border-color:#dc2626;margin-left:8px;" onclick="closeJobModal(); openReportClientModal(' + index + ')"><i class="fa-solid fa-flag"></i> Report Client</button>'
+                : '<button type="button" class="btn btn-outline" disabled style="opacity:.5;cursor:not-allowed;">Status Tracking Disabled</button>');
         @endif
     }
 
@@ -1021,9 +1083,103 @@ function closeModals(e) {
     if (sam) sam.style.display = 'none';
     var stm = document.getElementById('suggestTeamModal');
     if (stm) stm.style.display = 'none';
+    var rcm = document.getElementById('reportClientModal');
+    if (rcm) rcm.style.display = 'none';
     cancelIndex = null;
     currentActionJobId = null;
+    reportClientIndex = null;
 }
+
+// ── Report Client ──
+var reportClientIndex = null;
+
+function openReportClientModal(index) {
+    var b = jobs[index];
+    if (!b) return;
+    reportClientIndex = index;
+    document.getElementById('reportClientSummary').innerHTML =
+        '<strong>Client:</strong> ' + (b.client_name || b.client || 'N/A') + '<br>' +
+        '<strong>Service:</strong> ' + (b.service || 'N/A') + '<br>' +
+        '<strong>Date:</strong> ' + (b.date || 'N/A');
+    document.getElementById('reportClientReason').value = '';
+    document.getElementById('reportClientEvidence').value = '';
+    document.getElementById('reportClientEvidenceList').innerHTML = '';
+    document.getElementById('reportClientError').style.display = 'none';
+    document.getElementById('reportClientSubmitBtn').disabled = false;
+    document.getElementById('reportClientSubmitBtn').innerHTML = '<i class="fa-solid fa-flag"></i> Submit Report';
+    document.getElementById('reportClientModal').style.display = 'flex';
+}
+
+function closeReportClientModal(e) {
+    if (e && e.target && !e.target.closest) return;
+    document.getElementById('reportClientModal').style.display = 'none';
+    reportClientIndex = null;
+}
+
+function submitReportClient() {
+    if (reportClientIndex === null) return;
+    var b = jobs[reportClientIndex];
+    var reason = document.getElementById('reportClientReason').value.trim();
+    var errorEl = document.getElementById('reportClientError');
+
+    if (reason.length < 10) {
+        errorEl.textContent = 'Please provide at least 10 characters describing the issue.';
+        errorEl.style.display = 'block';
+        return;
+    }
+
+    var fileInput = document.getElementById('reportClientEvidence');
+    if (fileInput.files.length > 5) {
+        errorEl.textContent = 'Maximum of 5 images allowed.';
+        errorEl.style.display = 'block';
+        return;
+    }
+
+    var btn = document.getElementById('reportClientSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting…';
+
+    var formData = new FormData();
+    formData.append('reason', reason);
+    for (var i = 0; i < fileInput.files.length; i++) {
+        formData.append('evidence[]', fileInput.files[i]);
+    }
+
+    fetch('/worker/jobs/' + b.id + '/report', {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
+        body: formData,
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (data.success) {
+            closeReportClientModal();
+            alert(data.message || 'Report submitted.');
+        } else {
+            errorEl.textContent = data.message || 'Failed to submit report.';
+            errorEl.style.display = 'block';
+        }
+    })
+    .catch(function () {
+        errorEl.textContent = 'Something went wrong. Please try again.';
+        errorEl.style.display = 'block';
+    })
+    .finally(function () {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-flag"></i> Submit Report';
+    });
+}
+
+document.getElementById('reportClientEvidence')?.addEventListener('change', function () {
+    var list = document.getElementById('reportClientEvidenceList');
+    var files = this.files;
+    if (files.length === 0) {
+        list.innerHTML = '';
+        return;
+    }
+    var names = Array.from(files).map(function (f) { return f.name; }).join(', ');
+    list.innerHTML = '<strong>' + files.length + ' image(s) selected:</strong> ' + names;
+});
 
 function startWorkTimer(jobId) {
     fetch('/worker/jobs/' + jobId + '/start-timer', {
@@ -1336,17 +1492,10 @@ function showConfirmModal(index) {
 
     var actionNotice = 'You are about to <strong>' + step.v + '</strong> the following job:';
     if (job.raw_status === 'in_progress') {
-        if (job.confirmed_by_client_at) {
-            titles['in_progress'] = 'Confirm Job Completion';
-            step.l = 'Confirm & Finalize';
-            step.v = 'confirming completion of';
-            actionNotice = 'The client has verified completion. Confirming will finalize this booking and record your earnings:';
-        } else {
-            titles['in_progress'] = 'Request Job Completion';
-            step.l = 'Send Completion Request';
-            step.v = 'requesting completion of';
-            actionNotice = 'You are marking this job as complete. A confirmation request will be sent to the client to verify:';
-        }
+        titles['in_progress'] = 'Complete Job';
+        step.l = 'Complete Job';
+        step.v = 'completing';
+        actionNotice = 'You are marking this job as complete. This will finalize the booking and record your earnings:';
     }
 
     var agreeHtml = (job.raw_status === 'new')

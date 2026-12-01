@@ -44,6 +44,7 @@ use Illuminate\View\View;
 
 class ClientController extends Controller
 {
+    protected string $activeSort = 'desc';
     protected function shared(array $only = []): array
     {
         $all = [
@@ -125,9 +126,11 @@ class ClientController extends Controller
 
     protected function getBookings(): array
     {
+        $direction = in_array($this->activeSort, ['asc', 'desc']) ? $this->activeSort : 'desc';
+
         return auth()->user()->bookingsAsClient()
             ->with('worker', 'history')
-            ->latest()
+            ->orderBy('created_at', $direction)
             ->take(20)
             ->get()
             ->map(function ($b) {
@@ -398,11 +401,15 @@ class ClientController extends Controller
         return back()->with('success', 'All notifications marked as read.');
     }
 
-    public function bookings(): View
+    public function bookings(Request $request): View
     {
-        return view('client.bookings.index', $this->shared([
+        $this->activeSort = $request->query('sort', 'desc');
+        $data = $this->shared([
             'bookings', 'notifications',
-        ]));
+        ]);
+        $data['activeSort'] = $this->activeSort;
+
+        return view('client.bookings.index', $data);
     }
 
     public function messages(): View

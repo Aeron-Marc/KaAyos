@@ -203,6 +203,7 @@ Route::middleware(['auth', 'verified', 'worker', 'no-cache'])->prefix('worker')-
     Route::post('/jobs/{booking}/request-scope-amendment', [WorkerDashboardController::class, 'requestScopeAmendment'])->name('jobs.request-scope-amendment');
     Route::post('/jobs/{booking}/suggest-team', [WorkerDashboardController::class, 'suggestTeam'])->name('jobs.suggest-team');
     Route::post('/jobs/{booking}/respond-peer-invite', [WorkerDashboardController::class, 'respondPeerInvitation'])->name('jobs.respond-peer-invite');
+    Route::post('/jobs/{booking}/report', [WorkerDashboardController::class, 'reportClient'])->name('jobs.report');
     Route::post('/disputes/{dispute}/evidence', [WorkerDashboardController::class, 'uploadDisputeEvidence'])->name('disputes.evidence');
     Route::post('/jobs/{booking}/location-ping', [WorkerController::class, 'updateLiveLocation'])->name('jobs.location-ping');
     Route::put('/location', [WorkerDashboardController::class, 'updateLocation'])->name('location.update');

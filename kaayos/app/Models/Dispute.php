@@ -13,6 +13,7 @@ class Dispute extends Model
         'booking_id',
         'raised_by',
         'reported_worker_id',
+        'reported_client_id',
         'status',
         'reason',
         'resolution_notes',
@@ -42,6 +43,11 @@ class Dispute extends Model
     public function reportedWorker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reported_worker_id');
+    }
+
+    public function reportedClient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reported_client_id');
     }
 
     public function evidences(): HasMany

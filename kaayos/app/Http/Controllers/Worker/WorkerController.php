@@ -61,7 +61,7 @@ class WorkerController extends Controller
         ];
     }
 
-    protected function getJobRequests(?string $filter = null): array
+    protected function getJobRequests(?string $filter = null, string $sort = 'desc'): array
     {
         $query = auth()->user()->bookingsAsWorker()->with('client', 'history');
 
@@ -69,7 +69,9 @@ class WorkerController extends Controller
             $query->where('status', $filter);
         }
 
-        return $query->latest()
+        $direction = in_array($sort, ['asc', 'desc']) ? $sort : 'desc';
+
+        return $query->orderBy('created_at', $direction)
             ->take(50)
             ->get()
             ->map(function ($booking) {
@@ -676,9 +678,11 @@ class WorkerController extends Controller
     public function schedule(Request $request): View
     {
         $filter = $request->query('filter');
+        $sort = $request->query('sort', 'desc');
         $data = $this->shared();
-        $data['jobRequests'] = $this->getJobRequests($filter);
+        $data['jobRequests'] = $this->getJobRequests($filter, $sort);
         $data['activeFilter'] = $filter ?? '';
+        $data['activeSort'] = $sort;
 
         $maximizer = app(\App\Services\ScheduleMaximizationService::class);
         $data['todayUtilization'] = $maximizer->computeDailyUtilization(auth()->user(), now());

@@ -105,6 +105,28 @@
     </div>
 </div>
 
+<div class="cat-dropdown" id="bookingSortDropdown">
+    <button class="cat-dropdown-trigger" id="bookingSortTrigger">
+        <span class="cat-dropdown-label" id="bookingSortLabel">
+            <i class="fa-solid fa-sort-amount-down"></i>
+            @php echo $activeSort === 'asc' ? 'Oldest First' : 'Newest First'; @endphp
+        </span>
+        <i class="fa-solid fa-chevron-down cat-chev"></i>
+    </button>
+    <div class="cat-dropdown-menu" id="bookingSortMenu">
+        <div class="cat-menu-header">Sort By</div>
+        <button type="button" class="cat-option @php echo $activeSort === 'desc' ? 'active' : ''; @endphp" data-sort="desc" onclick="window.location.href = '{{ route('client.bookings') . '?' . http_build_query(array_merge(request()->query(), ['sort' => 'desc'])) }}'">
+            <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-down"></i></span>
+            <span class="cat-option-label">Newest First</span>
+        </button>
+        <div class="cat-menu-divider"></div>
+        <button type="button" class="cat-option @php echo $activeSort === 'asc' ? 'active' : ''; @endphp" data-sort="asc" onclick="window.location.href = '{{ route('client.bookings') . '?' . http_build_query(array_merge(request()->query(), ['sort' => 'asc'])) }}'">
+            <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-up"></i></span>
+            <span class="cat-option-label">Oldest First</span>
+        </button>
+    </div>
+</div>
+
 {{-- Booking Cards --}}
 <div class="card-panel">
     <div class="card-panel-header">
@@ -272,6 +294,14 @@
                 </label>
                 <textarea id="reportReason" class="review-textarea" placeholder="Explain what happened… (min. 10 characters)" style="min-height:100px;"></textarea>
                 <div id="reportError" style="display:none;margin-top:6px;font-size:.8rem;color:var(--d10);"></div>
+            </div>
+            <div style="margin-top:14px;">
+                <label style="font-size:.85rem;font-weight:500;color:var(--g6);display:block;margin-bottom:4px;">
+                    Photo Evidence <span style="color:var(--g6);font-weight:400;">(optional, up to 5 images)</span>
+                </label>
+                <input type="file" id="reportEvidence" accept="image/jpeg,image/png,image/jpg,image/webp" multiple
+                       style="width:100%;padding:9px 12px;border:1px solid var(--g2,#D5DBE2);border-radius:8px;font-size:.9rem;background:#fff;">
+                <div id="reportEvidenceList" style="margin-top:6px;font-size:.8rem;color:var(--g6);"></div>
             </div>
         </div>
         <div class="modal-footer">
@@ -1391,29 +1421,13 @@ function openBookingModal(index) {
     }
 
     if (status === 'in_progress') {
-        var completionHtml = '';
-
-        if (b.completion_status.is_pending) {
-            // Completion is pending - show appropriate message and button
-            if (b.confirmed_by_client_at) {
-                completionHtml = '<p style="font-size:0.9rem;color:var(--g5);margin:0 0 12px;">✓ You confirmed completion. Waiting for worker to confirm…</p>';
-            } else if (b.completion_requested_by && b.completion_requested_by !== {{ auth()->id() }}) {
-                completionHtml = '<p style="font-size:0.9rem;color:var(--b6);margin:0 0 12px;"><i class="fa-solid fa-circle-info"></i> Worker marked job as complete. Review and confirm completion below.</p>' +
-                    '<div class="btn-group" style="display:flex;gap:8px;">' +
-                    '<button type="button" class="btn btn-outline" onclick="closeBookingModal()">Review Later</button>' +
-                    '<button type="button" class="btn btn-solid" onclick="confirmJobComplete(' + index + ')"><i class="fa-regular fa-circle-check"></i> Confirm Complete</button>' +
-                    '</div>';
-            } else {
-                completionHtml = '<p style="font-size:0.9rem;color:var(--g5);margin:0 0 12px;">✓ Marked complete. Waiting for worker to confirm…</p>';
-            }
-        } else {
-            // Not yet marked complete - show "Mark as Complete" button
-            completionHtml = '<div class="btn-group" style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                '<button type="button" class="btn btn-outline" onclick="closeBookingModal(); showCancelModal(' + index + ')"><i class="fa-regular fa-trash"></i> Cancel</button>' +
-                '<a href="{{ route('client.messages.start') }}?worker_id=' + b.worker_id + '" class="btn btn-outline"><i class="fa-regular fa-comment"></i> Message</a>' +
-                '<button type="button" class="btn btn-solid" onclick="markJobComplete(' + index + ')"><i class="fa-regular fa-circle-check"></i> Mark Complete</button>' +
-                '</div>';
-        }
+        // Not yet marked complete - show "Mark as Complete" button
+        var completionHtml = '<div class="btn-group" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-outline" onclick="closeBookingModal(); showCancelModal(' + index + ')"><i class="fa-regular fa-trash"></i> Cancel</button>' +
+            '<a href="{{ route('client.messages.start') }}?worker_id=' + b.worker_id + '" class="btn btn-outline"><i class="fa-regular fa-comment"></i> Message</a>' +
+            '<button type="button" class="btn btn-solid" onclick="markJobComplete(' + index + ')"><i class="fa-regular fa-circle-check"></i> Mark Complete</button>' +
+            '<button type="button" class="btn btn-outline" style="color:#dc2626;border-color:#dc2626;" onclick="closeBookingModal(); showReportModal(' + index + ')"><i class="fa-solid fa-flag"></i> Report Worker</button>' +
+            '</div>';
 
         footer.innerHTML = '<div class="modal-footer-left"></div>' +
             '<div class="modal-footer-right">' + completionHtml + '</div>';
@@ -1438,7 +1452,7 @@ function openBookingModal(index) {
 
     // Status-specific secondary actions
     if (status === 'en_route') {
-        // Track Live button already in primary, add nothing extra
+        footerHtml += '<button type="button" class="btn btn-outline" style="color:#dc2626;border-color:#dc2626;margin-left:8px;" onclick="closeBookingModal(); showReportModal(' + index + ')"><i class="fa-solid fa-flag"></i> Report Worker</button>';
     } else if (status === 'new' || status === 'accepted') {
         // Already have Cancel and Message
     }
@@ -1521,6 +1535,8 @@ function showReportModal(index) {
         '<strong>Service:</strong> ' + b.service + '<br>' +
         '<strong>Date:</strong> ' + b.date;
     document.getElementById('reportReason').value = '';
+    document.getElementById('reportEvidence').value = '';
+    document.getElementById('reportEvidenceList').innerHTML = '';
     document.getElementById('reportError').style.display = 'none';
     document.getElementById('reportSubmitBtn').disabled = false;
     document.getElementById('reportSubmitBtn').innerHTML = '<i class="fa-solid fa-flag"></i> Submit Report';
@@ -1545,14 +1561,27 @@ function submitReport() {
         return;
     }
 
+    var fileInput = document.getElementById('reportEvidence');
+    if (fileInput.files.length > 5) {
+        errorEl.textContent = 'Maximum of 5 images allowed.';
+        errorEl.style.display = 'block';
+        return;
+    }
+
     var btn = document.getElementById('reportSubmitBtn');
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting…';
 
+    var formData = new FormData();
+    formData.append('reason', reason);
+    for (var i = 0; i < fileInput.files.length; i++) {
+        formData.append('evidence[]', fileInput.files[i]);
+    }
+
     fetch('/client/bookings/' + b.id + '/report', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
-        body: JSON.stringify({ reason: reason }),
+        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
+        body: formData,
     })
     .then(function (r) { return r.json(); })
     .then(function (data) {
@@ -1573,6 +1602,18 @@ function submitReport() {
         btn.innerHTML = '<i class="fa-solid fa-flag"></i> Submit Report';
     });
 }
+
+// Show selected file names
+document.getElementById('reportEvidence')?.addEventListener('change', function () {
+    var list = document.getElementById('reportEvidenceList');
+    var files = this.files;
+    if (files.length === 0) {
+        list.innerHTML = '';
+        return;
+    }
+    var names = Array.from(files).map(function (f) { return f.name; }).join(', ');
+    list.innerHTML = '<strong>' + files.length + ' image(s) selected:</strong> ' + names;
+});
 
 // ── Tip + Job Completion Confirmation ──
 var tipFlow = null;        // { index, mode: 'mark' | 'confirm' }

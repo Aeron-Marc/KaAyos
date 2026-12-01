@@ -457,22 +457,8 @@ class Booking extends Model
 
     public function canMarkComplete(?int $userId = null): bool
     {
-        // Job must be in progress and not already have a completion request pending
-        if ($this->status !== self::STATUS_IN_PROGRESS) {
-            return false;
-        }
-
-        // If no completion requested yet, either party can request
-        if ($this->completion_requested_at === null) {
-            return true;
-        }
-
-        // If completion already requested, only the other party can confirm
-        if ($userId === null) {
-            return false;
-        }
-
-        return $this->completion_requested_by !== $userId;
+        // Single-party completion: either party can complete an in-progress job
+        return $this->status === self::STATUS_IN_PROGRESS;
     }
 
     public function getCompletionStatus(): array
@@ -510,39 +496,13 @@ class Booking extends Model
         DB::transaction(function () use ($user, $afterSave) {
             $fresh = self::lockForUpdate()->findOrFail($this->id);
 
-            // If no completion request yet, this user is initiating
-            if ($fresh->completion_requested_at === null) {
-                $fresh->completion_requested_by = $user->id;
-                $fresh->completion_requested_at = now();
-
-                // If user is worker, mark worker confirmed
-                if ($user->id === $fresh->worker_id) {
-                    $fresh->confirmed_by_worker_at = now();
-                } else {
-                    // User is client, mark client confirmed
-                    $fresh->confirmed_by_client_at = now();
-                }
-            } else {
-                // Completion already requested, this user is confirming
-                if ($user->id === $fresh->completion_requested_by) {
-                    throw new \InvalidArgumentException(
-                        'You already marked this job as complete. Waiting for the other party to confirm.'
-                    );
-                }
-
-                // Mark this user's confirmation
-                if ($user->id === $fresh->worker_id) {
-                    $fresh->confirmed_by_worker_at = now();
-                } else {
-                    $fresh->confirmed_by_client_at = now();
-                }
-            }
-
-            // If both parties confirmed, transition to completed
-            if ($fresh->confirmed_by_worker_at !== null && $fresh->confirmed_by_client_at !== null) {
-                $fresh->status = self::STATUS_COMPLETED;
-                $fresh->completed_at = now();
-            }
+            // Single-party completion: either party can complete the job immediately
+            $fresh->completion_requested_by = $user->id;
+            $fresh->completion_requested_at = now();
+            $fresh->confirmed_by_worker_at = now();
+            $fresh->confirmed_by_client_at = now();
+            $fresh->status = self::STATUS_COMPLETED;
+            $fresh->completed_at = now();
 
             $fresh->save();
 
@@ -550,7 +510,7 @@ class Booking extends Model
                 'user_id' => $user->id,
                 'old_status' => $this->status,
                 'new_status' => $fresh->status,
-                'notes' => 'Completion confirmation by '.($user->id === $fresh->worker_id ? 'worker' : 'client'),
+                'notes' => 'Job marked as complete by '.($user->id === $fresh->worker_id ? 'worker' : 'client'),
             ]);
 
             if ($afterSave) {
