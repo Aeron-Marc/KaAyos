@@ -156,12 +156,12 @@
     </button>
     <div class="cat-dropdown-menu" id="jobSortMenu">
         <div class="cat-menu-header">Sort By</div>
-        <button type="button" class="cat-option @php echo $activeSort === 'desc' ? 'active' : ''; @endphp" data-sort="desc" onclick="window.location.href = '{{ route('worker.schedule') .'?' . http_build_query(array_merge(request()->query(), ['sort' => 'desc']))}'">
+        <button type="button" class="cat-option @php echo $activeSort === 'desc' ? 'active' : ''; @endphp" data-sort="desc" data-url="{{ route('worker.schedule', ['sort' => 'desc']) }}" onclick="window.location.href = this.dataset.url">
             <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-down"></i></span>
             <span class="cat-option-label">Newest First</span>
         </button>
         <div class="cat-menu-divider"></div>
-        <button type="button" class="cat-option @php echo $activeSort === 'asc' ? 'active' : ''; @endphp" data-sort="asc" onclick="window.location.href = '{{ route('worker.schedule') . '?' . http_build_query(array_merge(request()->query(), ['sort' => 'asc'])) }}'">
+        <button type="button" class="cat-option @php echo $activeSort === 'asc' ? 'active' : ''; @endphp" data-sort="asc" data-url="{{ route('worker.schedule', ['sort' => 'asc']) }}" onclick="window.location.href = this.dataset.url">
             <span class="cat-option-icon"><i class="fa-solid fa-sort-amount-up"></i></span>
             <span class="cat-option-label">Oldest First</span>
         </button>
@@ -824,6 +824,33 @@ document.addEventListener('DOMContentLoaded', function () {
         var chev = trigger?.querySelector('.cat-chev');
         if (chev) chev.style.transform = '';
     });
+
+    // ── Sort dropdown ──
+    var sdd = document.getElementById('jobSortDropdown');
+    var smenu = document.getElementById('jobSortMenu');
+    var strigger = document.getElementById('jobSortTrigger');
+    var slabel = document.getElementById('jobSortLabel');
+
+    if (sdd && smenu && strigger) {
+        strigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            smenu.classList.toggle('open');
+            var chev = strigger.querySelector('.cat-chev');
+            if (chev) chev.style.transform = smenu.classList.contains('open') ? 'rotate(180deg)' : '';
+        });
+
+        smenu.querySelectorAll('.cat-option').forEach(function (opt) {
+            opt.addEventListener('click', function (e) {
+                smenu.classList.remove('open');
+                var chev = strigger.querySelector('.cat-chev');
+                if (chev) chev.style.transform = '';
+                smenu.querySelectorAll('.cat-option').forEach(function (o) { o.classList.remove('active'); });
+                this.classList.add('active');
+                var sortVal = this.dataset.sort;
+                slabel.innerHTML = '<i class="fa-solid fa-sort-amount-' + (sortVal === 'desc' ? 'down' : 'up') + '"></i> ' + (sortVal === 'desc' ? 'Newest First' : 'Oldest First');
+            });
+        });
+    }
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') { closeJobModal(); closeModals(); }
