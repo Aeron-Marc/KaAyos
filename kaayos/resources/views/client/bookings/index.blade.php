@@ -68,8 +68,8 @@
 
 @section('content')
 
-<div class="filter-row" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-start;">
-    <div class="cat-dropdown" id="bookingStatusDropdown" style="flex:1;min-width:200px;">
+<div class="filter-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-start;">
+    <div class="cat-dropdown" id="bookingStatusDropdown" style="min-width:210px;">
         <button class="cat-dropdown-trigger" id="bookingStatusTrigger">
             <span class="cat-dropdown-label" id="bookingStatusLabel">
                 <i class="fa-solid fa-list"></i> All
@@ -106,7 +106,7 @@
         </div>
     </div>
 
-    <div class="cat-dropdown" id="bookingSortDropdown" style="flex:1;min-width:200px;">
+    <div class="cat-dropdown" id="bookingSortDropdown" style="min-width:210px;">
         <button class="cat-dropdown-trigger" id="bookingSortTrigger">
             <span class="cat-dropdown-label" id="bookingSortLabel">
                 <i class="fa-solid fa-sort-amount-down"></i>
