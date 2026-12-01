@@ -109,7 +109,7 @@
 </div>
 @endif
 
-<div class="filter-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-start;">
+<div class="filter-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px;align-items:flex-start;">
     <div class="cat-dropdown" id="jobStatusDropdown" style="min-width:210px;">
         <button class="cat-dropdown-trigger" id="jobStatusTrigger">
             <span class="cat-dropdown-label" id="jobStatusLabel">
@@ -172,7 +172,7 @@
 
 {{-- View Toggle --}}
 
-<div class="view-toggle-wrap" style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:16px;">
+<div class="view-toggle-wrap" style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:8px;">
     <div class="calendar-view-toggle">
         <button type="button" id="listViewBtn" class="active" onclick="switchView('list')">
             <i class="fa-solid fa-list"></i> List
